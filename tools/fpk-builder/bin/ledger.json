@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "note": "Locally vendored fnpack binaries shipped inside this skill (bin/). Trust rests on the exact SHA-256 recorded here, not on the upstream version pin, so an official newer build can be used offline. See ../LOCAL-PATCHES.md.",
+  "captured_at": "2026-09-24T18:35:00+08:00",
+  "binaries": {
+    "linux-arm64": {
+      "filename": "fnpack-linux-arm64",
+      "sha256": "4e864aca0a5db00175c61c27e8646e7394aeefe176a3c78d579908aae4579677",
+      "version": "1.2.4",
+      "bytes": 3539128,
+      "format": "ELF 64-bit LSB executable, ARM aarch64, statically linked, stripped",
+      "support_level": "first-class-local",
+      "source": "host /usr/local/bin/fnpack (mtime 2026-08-11), copied verbatim",
+      "provenance": {
+        "kind": "vendor-build-not-published",
+        "evidence": [
+          "Go 1.24.13 build; embedded module path git.teiron-inc.cn/appcenter/trimpkg (the fnOS vendor's own git host)",
+          "bare invocation prints: 'Command-line utility for creating and packing application for fnOS. Version 1.2.4'",
+          "https://static2.fnnas.com/fnpack/fnpack-1.2.4-linux-arm64 -> HTTP 404 (2026-09-24)",
+          "https://static2.fnnas.com/fnpack/fnpack-1.2.3-linux-arm64 -> HTTP 404, although developer.fnnas.com/cli/fnpack documents it"
+        ],
+        "caveat": "identity is inferred from the binary itself; it was not fetched from a publisher-signed URL, so the digest above is the only integrity anchor"
+      }
+    },
+    "linux-amd64": {
+      "filename": "fnpack-linux-amd64",
+      "sha256": "54b97fa7b70968c4d05c79840f5daeff508957d0bb2062fdb0376d00d9615c93",
+      "version": "1.2.3",
+      "bytes": 3707064,
+      "format": "ELF 64-bit LSB executable, x86-64, statically linked, stripped",
+      "support_level": "first-class-official",
+      "source": "https://static2.fnnas.com/fnpack/fnpack-1.2.3-linux-amd64",
+      "provenance": {
+        "kind": "official-published-download",
+        "evidence": [
+          "downloaded 2026-09-24 and hashed in place; matches references/provenance.json and .github/workflows/ci.yml"
+        ]
+      }
+    }
+  }
+}

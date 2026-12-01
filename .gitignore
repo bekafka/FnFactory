@@ -1,0 +1,8 @@
+build_workspace/
+*.fpk
+
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.review/

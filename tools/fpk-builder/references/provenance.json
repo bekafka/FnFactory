@@ -1,0 +1,154 @@
+{
+  "schema_version": 1,
+  "captured_at": "2026-07-25T03:56:45+08:00",
+  "refreshed_at": "2026-09-24T19:56:00+08:00",
+  "official_docs": {
+    "local_root_env": "FNNAS_DOCS_ROOT",
+    "aggregate_relative": "ALL_DOCS.md",
+    "url": "https://developer.fnnas.com/llms-full.txt",
+    "index_url": "https://developer.fnnas.com/llms.txt",
+    "observed_http_status": 200,
+    "observed_full_bytes": 149979,
+    "sha256": "7c5b223c2f9f42f5c31e0bcbb78127bcd5aa9d74a0c30945884cd08266ada6ba",
+    "observed_index_bytes": 5346,
+    "index_sha256": "2d715c883e6db64f185351ba9fef2f1be9bf801441e5e1158d233a400aaf745b",
+    "snapshot_relative": "references/official-docs-live.md",
+    "snapshot_sha256": "7c5b223c2f9f42f5c31e0bcbb78127bcd5aa9d74a0c30945884cd08266ada6ba",
+    "snapshot_captured_at": "2026-12-01T19:18:14+08:00",
+    "snapshot_note": "本机抓取的官方 live 全文（字节级原样），供离线查阅；sources --check 会同时校验远端内容与本地快照。2026-12-01 重抓：上游新增 2026-11-19 更新记录（fnpack V1.3.3 支持打包签名，ARM 资产改名 fnpack-1.3.3-linux-arm），正文契约未变。",
+    "authority_order": [
+      "references/official-docs-live.md（本快照，官方原文）",
+      "references/ 下由本快照蒸馏的中文契约",
+      "设备实测观测（见 test_device，冲突时以实测为准并在文中标注）"
+    ],
+    "history": [
+      {
+        "captured_at": "2026-07-25T03:56:45+08:00",
+        "observed_full_bytes": 92973,
+        "sha256": "4f3bc546856d3152fb990c4d6a24843bd3df3daccf401aa2639f244dbf67dcd6",
+        "note": "上游原始记录；已被 2026-07-05、2026-07-31 两次官方文档更新取代（后者新增开放 API 整块内容）"
+      },
+      {
+        "captured_at": "2026-09-24T19:56:00+08:00",
+        "observed_full_bytes": 149854,
+        "sha256": "eb12ac5cd75a8416eb95b88712625eaf89b41f3d02c227bcf0c2411ee30c3b89",
+        "note": "2026-07-31 开放 API 整块内容之后的快照；已被 2026-11-19 更新（fnpack V1.3.3 与 ARM 资产改名为 linux-arm）取代"
+      }
+    ],
+    "mirror": {
+      "url": "https://github.com/ckcoding/fnnas-docs",
+      "role": "navigation-and-history-only",
+      "pinned_commit": "a8a7050",
+      "commit_date": "2026-07-31",
+      "local_copy": "/vol1/@team/公共/fnnas-docs",
+      "aggregate_relative": "ALL_DOCS.md",
+      "aggregate_bytes": 97613,
+      "aggregate_sha256": "3d27a43469f7d21219db26a4c0b11d6cacb4cea5fa12f0732697ba785cc1a756",
+      "pages": 28,
+      "page_lines": 3587,
+      "observed_at": "2026-09-24",
+      "crawl_scope": "/docs/** only (scripts/sync_fnnas_docs.py filters routes by the /docs/ prefix)",
+      "completeness_warning": "结构上不含 /api/**，因此开放 API 整块（调用方式、平台配置、授权与文件、页面路由与交互、错误码）不在镜像内；官方分区完整性以 references/official-docs-live.md 的 ## 分节数为准（镜像 177 / 官方 200）",
+      "usage": "用 references/official-docs-index.md 的对照表定位页面或查该页 git 历史；判定官方规定一律回到 official-docs-live.md"
+    },
+    "refreshed_at": "2026-12-01T19:18:14+08:00"
+  },
+  "fnpack": {
+    "version": "1.2.3",
+    "downloads": {
+      "windows-amd64": {
+        "url": "https://static2.fnnas.com/fnpack/fnpack-1.2.3-windows-amd64",
+        "sha256": "d7af4bd716b009c58f5bcd931615f39db121e7d4b75dc759e575c4fb2879b6ee",
+        "observed_http_status": 200,
+        "observed_bytes": 3963904,
+        "support_level": "diagnostics-only"
+      },
+      "linux-amd64": {
+        "url": "https://static2.fnnas.com/fnpack/fnpack-1.2.3-linux-amd64",
+        "sha256": "54b97fa7b70968c4d05c79840f5daeff508957d0bb2062fdb0376d00d9615c93",
+        "observed_http_status": 200,
+        "observed_bytes": 3707064,
+        "support_level": "first-class"
+      },
+      "linux-arm64": {
+        "url": "https://static2.fnnas.com/fnpack/fnpack-1.2.3-linux-arm64",
+        "sha256": null,
+        "observed_http_status": 404,
+        "observed_bytes": 164,
+        "support_level": "explicit-user-supplied-tool-required"
+      },
+      "darwin-amd64": {
+        "url": "https://static2.fnnas.com/fnpack/fnpack-1.2.3-darwin-amd64",
+        "sha256": "30a9f50a35e8d8d425b687881761478c3c778e9c0da3a1b59f298b666dd7a268",
+        "observed_http_status": 200,
+        "observed_bytes": 3786384,
+        "support_level": "first-class"
+      },
+      "darwin-arm64": {
+        "url": "https://static2.fnnas.com/fnpack/fnpack-1.2.3-darwin-arm64",
+        "sha256": "d40cb00896cb2a5d211357d255750ed0cbe7f2d141df671c2b717afb4e74bf77",
+        "observed_http_status": 200,
+        "observed_bytes": 3626402,
+        "support_level": "first-class"
+      }
+    },
+    "bundled": {
+      "ledger": "bin/ledger.json",
+      "note": "本机随包内置的 fnpack（linux-arm64 1.2.4 厂商构建 + linux-amd64 官方 1.2.3），按 sha256 信任，见 LOCAL-PATCHES.md。"
+    }
+  },
+  "test_device": {
+    "host": "user-provided-lan-host",
+    "observation_mode": "read-only inspection plus isolated disposable smoke testing",
+    "observed_at": "2026-07-25",
+    "os": "fnOS with Debian GNU/Linux 12 (bookworm) user space",
+    "arch": "x86_64",
+    "kernel_release_prefix": "6.18.18",
+    "fnpack_version": "1.0.0",
+    "appcenter_cli_version": "1.0.1",
+    "preexisting_application": {
+      "status_before": "running",
+      "status_after": "running",
+      "modified": false
+    },
+    "live_smoke": {
+      "observed_at": "2026-07-25",
+      "appname_pattern": "fpk-skill-smoke-*",
+      "result": "build-install-start-status-log-stop-uninstall-residue-check passed",
+      "selected_volume": 1,
+      "final_artifact_sha256": "d056034b771a16ad93f0a25ce31c5355d58d4212458e9ce120d784f9ee00278b",
+      "installed_manifest_sha256": "0545f4d7b71fbfc4dba23ad7a15c95cd46d6bdaf76209eddf63e7fa387de1589",
+      "payload_checksum_manifest_sha256": "c9a3ad21c8af429b556f41476c5ba33f1334d4130cebef9995da4d2a9f834ef4",
+      "payload_regular_files_verified": 3,
+      "semantic_cli_observations": [
+        "appcenter-cli may emit [Error] while returning exit code 0",
+        "status returns noinstall for an absent application",
+        "appname length is constrained to 3-32 on the observed device",
+        "successful uninstall may leave smoke.log under @appdata, empty @appconf/@apphome/@appmeta directories, and a nologin package account"
+      ],
+      "existing_applications_modified": false,
+      "residue_detected_after_scoped_cleanup": false,
+      "scoped_cleanup": "verified smoke-only appdata containing exactly one regular smoke.log, empty appconf/apphome/appmeta directories, and verified smoke-only nologin package user/group"
+    }
+  },
+  "observed_format": {
+    "fnpack_version": "1.2.3",
+    "outer_archive": "gzip-compressed tar",
+    "payload_archive": "app.tgz",
+    "manifest_checksum": "MD5 of exact app.tgz bytes",
+    "whole_artifact_digest": "SHA-256 generated by this Skill",
+    "template_and_build_may_include_ds_store": true
+  },
+  "local_device_observations": {
+    "observed_at": "2026-09-24",
+    "device": "OES / Amlogic A311D, fnOS arm64, kernel 6.18.18.c1111-trim",
+    "appcenter_cli_version": "1.0.2",
+    "fnpack_version": "1.2.4",
+    "observations": [
+      "官方文档列出 fnpack-1.2.3-linux-arm64，但该 URL 与 1.2.4-linux-arm64 均返回 HTTP 404；设备上的 /usr/local/bin/fnpack 1.2.4 是厂商构建",
+      "data-share 的软链容器在设备上是 /var/apps/<app>/shares/<name> -> /vol1/@appshare/<name>（复数 shares）；官方文档写的是 share/（单数），以实测为准",
+      "appcenter-cli start 可能对成功启动的一次性包返回非零，需以最终 status 为准",
+      "config/privilege 省略 username/groupname 时官方允许（系统按 appname 生成），本 skill 早期版本会误报为错误，已放宽为警告"
+    ]
+  }
+}
