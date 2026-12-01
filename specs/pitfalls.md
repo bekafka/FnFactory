@@ -179,7 +179,7 @@ Release tag 必须带应用名前缀：`<App>-v<version>`（例：`<App>-v1.4.0`
 
 另：载荷 tar 要带 `--owner=0 --group=0`，否则构建机 uid 会漏进设备目录（装完 `target/` 属主成 `kafka:Administrators`）。
 
-## 18. 跨机传输与远程执行
+## 18. 跨机传输、远程执行与体积口径
 
 1. **`/vol1` 下的目录 `mode` 可能是 `0`**（trimacl 层）。`tar --no-same-permissions` 只让 umask 参与还原，
    挡不住源文件本来就是 0；解开后 `ls`、`rm -rf` 全报 `Permission denied`。
