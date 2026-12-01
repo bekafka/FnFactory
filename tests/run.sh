@@ -86,6 +86,20 @@ else
   fi
 fi
 
+# 载荷放错位置：fnpack 只打 app/，包根的东西会被静默丢弃，lint 必须拦住
+mkdir -p "$TMP/stray/apps/Fixture"
+cp -r "$ROOT/tests/fixtures/Fixture/package" "$TMP/stray/apps/Fixture/package"
+printf 'not-a-real-payload' > "$TMP/stray/apps/Fixture/package/server.tar.gz"
+if bash "$ROOT/tools/lint-package.sh" "$TMP/stray/apps/Fixture/package" >/tmp/fnfaudit-lint-stray.log 2>&1; then
+  bad "载荷放在包根（app/ 之外）时 lint 仍然 PASS"
+else
+  if grep -q 'app/ 之外' /tmp/fnfaudit-lint-stray.log; then
+    ok "载荷放在包根（app/ 之外）时 lint FAIL"
+  else
+    bad "lint 失败了，但不是因为载荷位置"
+  fi
+fi
+
 # ── 5. scaffold：路径 / 默认值 / 配置加载 ────────────────────────────────────
 section "scaffold-lifecycle.sh"
 mkdir -p "$TMP/apps/MyApp/package"

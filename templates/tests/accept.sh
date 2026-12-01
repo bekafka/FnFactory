@@ -32,10 +32,32 @@ bad() { FAIL=$((FAIL + 1)); printf '  [FAIL] %s\n' "$1"; }
 head2() { printf '\n── %s ──\n' "$1"; }
 lan_ip() { ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.*src \([0-9.]*\).*/\1/p' | head -n 1; }
 
+# appcenter-cli 在非 root 下不是报「权限不足」，而是直接 panic：
+#   panic: ApplyPermission for '[com.trim.sysinfo com.trim.main]' error,
+#   dial unix /run/trim_app_cgi/rpcbroker: connect: permission denied  + 一段 Go 栈
+# 所以先探测，缺 root 就把依赖它的阶段降级成明确的 SKIP，别让整轮被栈打断。
+need_cli() {
+  [ "$(id -u)" = "0" ] && return 0
+  echo "  [SKIP] $1 需要 root：appcenter-cli 非 root 会 panic（不是权限不足）"
+  echo "         用 sudo bash tests/accept.sh $STAGE 重跑这一段；其余阶段可非 root 跑"
+  return 1
+}
+
 stage_status() {
   head2 "阶段 1：应用状态"
-  st="$(appcenter-cli status "$APPNAME" 2>/dev/null)"
-  [ "$st" = "running" ] && ok "appcenter status = running" || bad "status = $st"
+  need_cli "状态查询" || return 0
+  # 刚装完是 start（过渡态），运行时类应用长期 nostart（control.isStartStop=false）。
+  # 都别当失败：先等 running，超时再按实际值判定。
+  for _ in $(seq 1 15); do
+    st="$(appcenter-cli status "$APPNAME" 2>/dev/null)"
+    [ "$st" = "running" ] && break
+    case "$st" in start|starting|start…) sleep 1 ;; *) break ;; esac
+  done
+  case "$st" in
+    running) ok "appcenter status = running" ;;
+    nostart) ok "appcenter status = nostart（运行时类应用正常态）" ;;
+    *)       bad "status = $st" ;;
+  esac
 }
 
 stage_endpoints() {
@@ -81,12 +103,15 @@ stage_auth() {
 stage_e2e() {
   head2 "阶段 4：端到端"
   # 换成真实业务验证：触发 → 等产物 → 断言大小/sha256/属主。
+  # 写断言前先把每条接口手工 curl 一遍确认真能 200 —— 凭想象写 /api/skills、/api/models
+  # 这类路径，会得到一片 4xx，然后白跑两轮。
   # 没填时明确失败，不要假装通过；实现后把下面这行改成 ok。
   bad "stage_e2e 未实现（发布前必须替换本函数）"
 }
 
 stage_lifecycle() {
   head2 "阶段 5：生命周期"
+  need_cli "生命周期" || return 0
   appcenter-cli stop "$APPNAME" >/dev/null 2>&1
   for i in $(seq 1 20); do [ "$(appcenter-cli status "$APPNAME" 2>/dev/null)" = "stopped" ] && break; sleep 1; done
   [ "$(appcenter-cli status "$APPNAME" 2>/dev/null)" = "stopped" ] && ok "stop 后 status = stopped" || bad "stop 后仍不是 stopped"

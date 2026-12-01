@@ -178,3 +178,21 @@ Release tag 必须带应用名前缀：`<App>-v<version>`（例：`<App>-v1.4.0`
    必须在 `apply-config.sh` 里自己写三级取值：向导值 → `config.env` 现值 → 默认值。
 
 另：载荷 tar 要带 `--owner=0 --group=0`，否则构建机 uid 会漏进设备目录（装完 `target/` 属主成 `kafka:Administrators`）。
+
+## 18. 跨机传输与远程执行
+
+1. **`/vol1` 下的目录 `mode` 可能是 `0`**（trimacl 层）。`tar --no-same-permissions` 只让 umask 参与还原，
+   挡不住源文件本来就是 0；解开后 `ls`、`rm -rf` 全报 `Permission denied`。
+   做拷贝的脚本一律追加：到达侧 `chmod -R u+rwX <dir>`，再 `find <dir> -type d -exec chmod 755 {} +`。
+2. **远程 exec/ssh 通道约 60 秒就断**。构建、拉镜像这类长任务要 `nohup … > /tmp/x.log 2>&1 &` 起后台，
+   再轮询日志与产物；`sleep 90` 等结果的写法会被杀，且看不出是被杀的。
+3. **别在 NAS 上拉容器镜像**：`ghcr` 单层实测 ~70 KB/s，7 分钟一层没下完；同镜像在云主机 20 秒。
+   NAS 只负责装与验，构建放能跑容器的机器。
+4. **`fnpack` 必须同架构运行**（ELF 二进制，amd64 版在 aarch64 上 `Exec format error`）。
+   本地脚本按 `uname -m` 选 `fnpack-linux-{amd64,arm64}` 并支持 `FNPACK_BIN` 覆盖；
+   fnpack 只打包不执行包内文件，所以宿主机架构与目标架构无关。
+5. **瘦身省磁盘不省下载**：`/app` 595 MiB → 删掉 `*.map`/`*.d.ts`/tests/文档后 387 MiB（−35%），
+   但内层 `server.tar.gz` 只从 96 降到 93 MiB、成品 FPK 仍 96.4 MB —— 文本本来就被压掉了。
+6. **内层再套一层 gzip 基本白做**：FPK 96.4 MB ≈ 内层 93 MB + 外壳，说明外层没压出东西。
+   推论（未验证）：内层换成不压缩的 `server.tar` 应得同样大小、但省掉一次几百 MB 的 gzip；
+   下次先测再决定。

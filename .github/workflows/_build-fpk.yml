@@ -315,6 +315,14 @@ jobs:
             echo "::error::build.sh 没有向 PAYLOAD_DIR 写入任何文件：$PAYLOAD_DIR"
             exit 1
           fi
+
+          # fnpack 只打 package/app/，包根多出来的东西会被静默丢弃（不报错、不告警）
+          stray="$(find "build_workspace/$APP_KEY" -mindepth 1 -maxdepth 1 -printf '%f\n' \
+                   | grep -vxE 'manifest|cmd|config|wizard|app|ICON\.PNG|ICON_256\.PNG' || true)"
+          if [ -n "$stray" ]; then
+            echo "::error::包根出现 app/ 之外的内容，fnpack 会静默丢弃：$(echo "$stray" | tr '\n' ' ')"
+            exit 1
+          fi
           echo "--- payload 内容（前 40 个文件）---"
           find "$PAYLOAD_DIR" -type f | head -40 || true
           echo "--- payload 大小 ---"

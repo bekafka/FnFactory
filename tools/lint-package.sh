@@ -42,6 +42,29 @@ DIR="$(cd "$DIR" 2>/dev/null && pwd)"
 
 echo "== 包结构：$DIR"
 
+# ── 0. 载荷范围：fnpack 只打 app/，包根多出来的东西会被静默丢弃 ───────────────
+# 不报错、不告警，只是「包里没有」。所以这里主动拦，别指望 fnpack。
+ROOT_ALLOWED='manifest cmd config wizard app ICON.PNG ICON_256.PNG'
+stray=""
+for e in $(find "$DIR" -mindepth 1 -maxdepth 1 -printf '%f\n' 2>/dev/null); do
+  case " $ROOT_ALLOWED " in *" $e "*) ;; *) stray="$stray $e" ;; esac
+done
+if [ -n "$stray" ]; then
+  fail "包根有 app/ 之外的内容，fnpack 会静默丢弃：$stray"
+else
+  pass "包根只有规范条目（manifest / cmd / config / wizard / app / ICON*）"
+fi
+
+if [ -d "$DIR/app" ]; then
+  if [ -n "$(find "$DIR/app" -type f -print -quit 2>/dev/null)" ]; then
+    pass "app/ 下有载荷（$(find "$DIR/app" -type f | wc -l) 个文件）"
+  else
+    fail "app/ 是空的：装上之后 target/ 里什么都没有"
+  fi
+else
+  skip "app/ 由 build.sh 生成，模板目录里没有（构建期必须有）"
+fi
+
 # ── 1. 必需文件 ───────────────────────────────────────────────────────────────
 REQUIRED="manifest cmd/main config/privilege config/resource ICON.PNG ICON_256.PNG"
 if [ "$NO_SERVICE" = "1" ]; then
