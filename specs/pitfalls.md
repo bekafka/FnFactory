@@ -45,8 +45,18 @@
 
 - `stop` / `start` / `status` / `check` / `uninstall` 都是**位置参数**，没有 `restart`；
 - `uninstall` **不接受 `--env`** → 卸载向导无法非交互传值，逻辑要用"直接跑脚本"验；
-- 对已安装的应用再 `install-fpk` 会报错，升级要先卸载（数据在 `@appdata`，不会丢）；
-- 需要 root（用 sudo 或 root 登录）。
+- 对已安装的应用再 `install-fpk` 会报错，升级要先卸载（数据在 `@appdata`，不会丢）；同版本重装报 `10236`，无 msg；
+- 需要 root（用 sudo 或 root 登录）。**非 root 不是报「权限不足」，是直接 panic**：
+  `panic: ApplyPermission for '[com.trim.sysinfo com.trim.main]' error, dial unix /run/trim_app_cgi/rpcbroker: connect: permission denied` 加一段 Go 栈，
+  所以 `tests/accept.sh` 里凡是调 `appcenter-cli` 的段必须 `sudo` 跑；
+- **带依赖声明的包 CLI 装不了**：`install_dep_apps` 非空 → `installation has dependency app changes that require App Center UI`。
+  换依赖版本、先手动装好依赖、依赖处于 `nostart` 都无效（`nodejs_v26`/`nodejs_v24` 都试过）。
+  反过来 `start` 依赖也不行：运行时类应用 `control.isStartStop=false`，`start` 报 `10332`，`nostart` 就是正常态；
+- **卸载也需要向导参数**：`wizard/uninstall` 里有 `radio` 时，CLI 报 `uninstall requires custom wizard parameters; run it from App Center UI`；
+- **改参数的正解是 `config post-wizard`**，不是重装：
+  `app-center config <app> post-wizard --fields '{"customParameters":[{"key":"wizard_port","value":"30152"}]}'`。
+  三种写法只有这一种对：传数组 → `fields must be a JSON object`；传 `{"wizard_port":"30152"}`（不在 `customParameters` 里）→ `code 10030` 且 msg 是空串；正确时回 `Posted wizard config for <app>`；
+- **`app list` 有过渡态**：刚装完显示 `start`，一会儿才变 `running`；轮询判成功不要只认一个值。
 
 ## 6. 替换正在运行的二进制会 `Text file busy`
 
@@ -153,3 +163,18 @@ CLI、系统内部调用、补全触发卸载时都不会带 `wizard_*`。
 
 Release tag 必须带应用名前缀：`<App>-v<version>`（例：`<App>-v1.4.0`、`<App>-v2.0.0-beta.1`）。
 否则两个应用同版本号会撞 tag，资产互相覆盖。资产名保持 `<App>-<version>-<arch>.fpk`。
+
+## 17. 打包与向导的四类静默失误（都不报错，或报错不说人话）
+
+1. **`fnpack build` 只打 `package/app/`**。载荷放到包根（和 `manifest` 同级）时，它照样打印
+   `Packing successfully`，成品 56 KB、`app.tgz` 23 KB，载荷整个消失。装完载荷落在 `$APPDEST`
+   （`target/` 根），所以 `install_callback` 解的是 `$APPDEST/xxx.tar.gz`，不是 `target/app/xxx.tar.gz`。
+2. **向导没有 `switch` 类型**，布尔只能用 `radio` + `value: "true"/"false"`（字符串）；
+   校验失败只报 `File "install" is not valid due to JSON format or content validation failure.`，
+   **不指认哪个字段**，只能二分删字段定位。
+3. **`rules` 的 `min`/`max` 是数值校验**，不是字符串长度。给口令写 `min: 8` 会让「留空不设口令」变成非法值；
+   长度提示应放在 `apply-config.sh` 里告警。
+4. **「留空 = 保持原值」平台不实现**。设置页提交空串会原样落进 `config.env`，端口被重置回默认。
+   必须在 `apply-config.sh` 里自己写三级取值：向导值 → `config.env` 现值 → 默认值。
+
+另：载荷 tar 要带 `--owner=0 --group=0`，否则构建机 uid 会漏进设备目录（装完 `target/` 属主成 `kafka:Administrators`）。
