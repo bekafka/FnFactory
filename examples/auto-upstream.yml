@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   watch:
-    uses: <owner>/FnFactory/.github/workflows/_auto-upstream.yml@v1
+    uses: <owner>/FnFactory/.github/workflows/_auto-upstream.yml@v8
     with:
       app_key:            Magpie
       upstream_repo:      yetone/magpie

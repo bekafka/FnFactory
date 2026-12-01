@@ -85,7 +85,7 @@ tools/scaffold-lifecycle.sh \
 3. **在应用仓上架（只做一次）**：跑该仓的 `tools/add-app.py`，**先建索引节点再发版**。跳过这步会静默失败——客户端直接跳过缺字段的应用，索引看起来完全正常。
 4. **触发构建**：调用本仓的 `_build-fpk.yml`，`template_dir` 指向 `apps/<App>/package`，`build_script` 指向 `apps/<App>/packaging/build.sh`。调用方示例见 `examples/depot-build-app.yml`。
 
-可复用 workflow 建议钉 tag（`@v7`），不要钉 `@main`——改了不生效比改坏了更难查。
+可复用 workflow 建议钉 tag（当前 `@v8`），不要钉 `@main`——改了不生效比改坏了更难查。
 
 ---
 

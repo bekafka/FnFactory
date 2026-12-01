@@ -6,7 +6,7 @@ name: Auto Detect Upstream Release (reusable)
 #
 #   jobs:
 #     watch:
-#       uses: bekafka/FnFactory/.github/workflows/_auto-upstream.yml@v1
+#       uses: bekafka/FnFactory/.github/workflows/_auto-upstream.yml@v8
 #       with:
 #         app_key:          Magpie
 #         upstream_repo:    'yetone/magpie'
@@ -78,7 +78,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: 检出应用仓库
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 1
           persist-credentials: true

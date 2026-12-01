@@ -49,9 +49,9 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  group: fndepot-index-${{ inputs.fndepot_repo }}
-  cancel-in-progress: false
+# 不设 concurrency：GitHub 每个并发组只保留一个等待者，后来的排队 run
+# 会把先到的等待者取消，等于静默丢掉一次索引写回（曾在一批 9 个发布里连丢 3 个）。
+# 串行化交给下面的「重放 + 重试 push」。
 
 jobs:
   publish:
@@ -83,7 +83,7 @@ jobs:
             echo "::error::fndepot_repo 必须是 owner/repo：$FNDEPOT_REPO"; exit 1; }
 
       - name: 检出索引仓库
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ inputs.fndepot_repo }}
           token: ${{ secrets.FNDEPOT_TOKEN }}
@@ -182,7 +182,12 @@ jobs:
           echo "共匹配 $FOUND 个架构"
 
       # ── ② 写版本节点 + platform 跟随该版本的 packages ──────────────
-      - name: 写入 releases.<version>
+      #
+      # 索引里只有 fnpack.json 是事实源，README 收录表由它渲染出来。
+      # 所以这里不试图「合并两边的文本改动」：push 一旦被别的发布抢先，
+      # 就丢掉本次改动、拉回最新基线、用同样的输入重放一遍。
+      # 重放是幂等的，结果永远是「最新基线上的一次干净写入」。
+      - name: 写入索引、过门禁、推送（可重放）
         env:
           APP: ${{ inputs.app_key }}
           VERSION: ${{ inputs.version }}
@@ -191,33 +196,14 @@ jobs:
         run: |
           set -euo pipefail
           cd fndepot
+          BRANCH=$(git rev-parse --abbrev-ref HEAD)
           UPDATED_AT=$(date -u +'%Y-%m-%dT%H:%M:%SZ')
 
-          # packages 必须是嵌套字段 {changelog, updated_at, packages:{arch:{...}}}
-          jq --arg a "$APP" --arg v "$VERSION" --arg cl "$CHANGELOG" \
-             --arg t "$UPDATED_AT" --argjson pkgs "$PACKAGES" \
-             '.apps[$a].releases[$v] = {changelog: $cl, updated_at: $t, packages: $pkgs}' \
-             fnpack.json > fnpack.json.tmp && mv fnpack.json.tmp fnpack.json
-
-          # platform 以最新 release 的实际 packages 键为准。
-          # 若先发 x86 再发 arm，第二次会自动补成 x86+arm；若新版本只发 x86，
-          # 也不会继续宣称支持 arm（避免 arm 设备看到装不上的版本）。
-          jq --arg a "$APP" --arg v "$VERSION" '
-              .apps[$a].platform = (.apps[$a].releases[$v].packages | keys)' \
-             fnpack.json > fnpack.json.tmp && mv fnpack.json.tmp fnpack.json
-
-          echo "--- 写入后的节点 ---"
-          jq --arg a "$APP" '.apps[$a] | {platform, releases: (.releases | keys)}' fnpack.json
-
-      # ── ③ README 收录表同步（verify.py 用同一个 version_key 校验最新版）──
-      - name: 同步 README 收录表
-        env:
-          APP: ${{ inputs.app_key }}
-        run: |
-          set -euo pipefail
-          cd fndepot
-          python3 - "$APP" <<'PY'
+          cat > /tmp/apply-release.py <<'PY'
           import json, re, sys
+          from pathlib import Path
+
+          app, version = sys.argv[1], sys.argv[2]
 
           def version_key(value):
               # 拆 base 与后缀：-N（纯数字）是打包修订号，应排在同 base 稳定版之后；
@@ -231,7 +217,6 @@ jobs:
               skey = [(0, int(p)) if p.isdigit() else (1, p) for p in suf.split(".")]
               return (bkey, 1, skey)
 
-          app = sys.argv[1]
           idx = json.load(open("fnpack.json", encoding="utf-8"))
           node = idx["apps"][app]
           releases = node.get("releases") or {}
@@ -239,51 +224,61 @@ jobs:
           plats = node.get("platform") or []
           arch_disp = "all" if plats == ["all"] else " / ".join(sorted(plats))
 
-          path = "README.md"
-          txt = open(path, encoding="utf-8").read()
+          path = Path("README.md")
+          txt = path.read_text(encoding="utf-8")
           pat = re.compile(r"^(\|\s*[^|]*?\s*\|\s*`" + re.escape(app) + r"`\s*\|\s*)([0-9][^|]*?)(\s*\|\s*)([^|]*?)(\s*\|)", re.M)
           m = pat.search(txt)
-          if not m:
+          if m:
+              new = m.group(1) + latest + m.group(3) + arch_disp + m.group(5)
+              path.write_text(txt[:m.start()] + new + txt[m.end():], encoding="utf-8")
+              print(f"README: `{app}` → 版本 {latest}，架构 {arch_disp}")
+          else:
               print(f"README 收录表里没有 `{app}`，跳过")
-              sys.exit(0)
-          new = m.group(1) + latest + m.group(3) + arch_disp + m.group(5)
-          open(path, "w", encoding="utf-8").write(txt[:m.start()] + new + txt[m.end():])
-          print(f"README: `{app}` → 版本 {latest}，架构 {arch_disp}")
           PY
-          git --no-pager diff --stat
 
-      # ── ④ 门禁 ──────────────────────────────────────────────────────
-      - name: verify.py 门禁
-        run: |
-          set -euo pipefail
-          cd fndepot
-          python3 tools/verify.py --no-net
+          # 幂等：同样的输入，在任意基线上重放都得到同一个节点
+          apply() {
+            jq --arg a "$APP" --arg v "$VERSION" --arg cl "$CHANGELOG" \
+               --argjson pkgs "$PACKAGES" --arg t "$UPDATED_AT" \
+               '.apps[$a].releases[$v] = {changelog: $cl, updated_at: $t, packages: $pkgs}' \
+               fnpack.json > fnpack.json.tmp && mv fnpack.json.tmp fnpack.json
 
-      - name: 提交并推送
-        env:
-          REPO: ${{ inputs.fndepot_repo }}
-          APP: ${{ inputs.app_key }}
-          VERSION: ${{ inputs.version }}
-        run: |
-          set -euo pipefail
-          cd fndepot
-          git add fnpack.json README.md
-          if git diff --staged --quiet; then
-            echo "索引无变化，跳过推送"; exit 0
-          fi
-          git commit -m "chore: ${APP} 更新到 ${VERSION}"
-          BRANCH=$(git rev-parse --abbrev-ref HEAD)
+            # platform 以最新 release 的实际 packages 键为准：先发 x86 再发 arm 会自动补成
+            # x86+arm；新版本只发 x86 时也不会继续宣称支持 arm（避免 arm 设备看到装不上的版本）
+            jq --arg a "$APP" --arg v "$VERSION" \
+               '.apps[$a].platform = (.apps[$a].releases[$v].packages | keys)' \
+               fnpack.json > fnpack.json.tmp && mv fnpack.json.tmp fnpack.json
 
-          # 同仓库并发发布时，后到的 commit 可能 non-fast-forward。
-          # 先 fetch + rebase，再有限重试；不要 --force。
-          for i in 1 2 3; do
-            if git push origin "$BRANCH"; then
-              echo "✓ 已推送 ${REPO}@${BRANCH}: $(git rev-parse --short HEAD)"
+            python3 /tmp/apply-release.py "$APP" "$VERSION"
+
+            git add fnpack.json README.md
+            if git diff --staged --quiet; then
+              return 1                      # 无变化：别的发布已经写了同样的内容
+            fi
+            git commit -q -m "chore(${APP}): 更新到 ${VERSION}"
+            return 0
+          }
+
+          for attempt in 1 2 3 4 5; do
+            if ! apply; then
+              echo "索引已是目标状态，无需推送"
               exit 0
             fi
-            [ "$i" -eq 3 ] && { echo "::error::索引推送重试 3 次仍失败"; exit 1; }
-            echo "push 失败，第 $i 次重试前先 rebase"
-            git fetch origin "$BRANCH"
-            git rebase "origin/$BRANCH" || { git rebase --abort; exit 1; }
-            sleep $((i * 5))
+
+            echo "--- 写入后的节点 ---"
+            jq --arg a "$APP" '.apps[$a] | {platform, releases: (.releases | keys)}' fnpack.json
+            python3 tools/verify.py --no-net
+
+            if git push origin "$BRANCH"; then
+              echo "✓ 已推送 ${APP} ${VERSION}：$(git rev-parse --short HEAD)"
+              exit 0
+            fi
+
+            echo "::warning::push 被别的发布抢先（第 ${attempt} 次），拉回最新基线后重放"
+            git fetch --quiet origin "$BRANCH"
+            git reset --hard FETCH_HEAD
+            sleep $((attempt * 3))
           done
+
+          echo "::error::重放 5 次仍被抢先，放弃本次索引写入"
+          exit 1

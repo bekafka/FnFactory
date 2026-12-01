@@ -14,7 +14,7 @@ name: Build FPK (reusable)
 #   jobs:
 #     build:
 #       permissions: { contents: write }  # release job 需要写 Release
-#       uses: bekafka/FnFactory/.github/workflows/_build-fpk.yml@v1
+#       uses: bekafka/FnFactory/.github/workflows/_build-fpk.yml@v8
 #       with:
 #         app_key:      MyApp
 #         version:      "1.2.3"              # 不带前导 v
@@ -152,13 +152,13 @@ jobs:
       contents: read
     steps:
       - name: 检出应用仓库
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: ${{ inputs.fetch_depth }}
           persist-credentials: false
 
       - name: 检出打包厂（提供 lint 工具）
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ inputs.factory_repo }}
           ref: ${{ inputs.factory_ref }}
@@ -286,7 +286,7 @@ jobs:
 
       - name: 准备 Go 工具链（应用声明需要时）
         if: inputs.needs_go || hashFiles(format('apps/{0}/packaging/needs-go', inputs.app_key)) != ''
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v7
         with:
           go-version: ${{ inputs.go_version }}
           cache: ${{ inputs.go_cache }}
@@ -329,7 +329,7 @@ jobs:
           bash .factory/tools/check-glibc.sh "$GLIBC_MAX" "$PAYLOAD_DIR"
 
       - name: 上传 payload
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           # 名字必须带 app_key：调用方可能在一个 run 里矩阵化跑多个应用
           # （FnDepot 的 auto-release.yml 就是这样）。artifact 名在 run 内全局唯一，
@@ -350,7 +350,7 @@ jobs:
       contents: read
     steps:
       - name: 检出打包厂（fnpack + manifest 渲染）
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ inputs.factory_repo }}
           ref: ${{ inputs.factory_ref }}
@@ -358,7 +358,7 @@ jobs:
           persist-credentials: false
 
       - name: 下载所有 payload
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           # 只取本应用的 payload。一个 run 里可能同时构建多个应用
           # （FnDepot 的 auto-release.yml 矩阵化调用），用 payload-* 会把
@@ -441,7 +441,7 @@ jobs:
           done
 
       - name: 上传 FPK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           # 同样要带 app_key：一个 run 里多个应用时 fpk-all 会重名冲突。
           name: fpk-${{ inputs.app_key }}
@@ -460,13 +460,13 @@ jobs:
       tag: ${{ steps.tag.outputs.tag }}
     steps:
       - name: 检出应用仓库（gh release 需要仓库上下文）
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 1
           persist-credentials: false
 
       - name: 下载所有架构的 FPK
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           # 只取本应用的 FPK，避免多应用同 run 时把别人的包也发进本应用的 Release。
           pattern: fpk-${{ inputs.app_key }}
@@ -520,7 +520,7 @@ jobs:
     if: ${{ inputs.publish }}
     permissions:
       contents: write
-    uses: bekafka/FnFactory/.github/workflows/_publish-index.yml@v1
+    uses: bekafka/FnFactory/.github/workflows/_publish-index.yml@v8
     with:
       app_key:      ${{ inputs.app_key }}
       version:      ${{ inputs.version }}

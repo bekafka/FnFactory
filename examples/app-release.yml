@@ -37,7 +37,7 @@ jobs:
       changelog: ${{ steps.m.outputs.changelog }}
       app_key: ${{ steps.m.outputs.app_key }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -84,7 +84,7 @@ jobs:
   build:
     needs: meta
     # 生产环境请把 @v1 换成实际发布 tag；不要长期依赖 @main。
-    uses: <owner>/FnFactory/.github/workflows/_build-fpk.yml@v7
+    uses: <owner>/FnFactory/.github/workflows/_build-fpk.yml@v8
     with:
       app_key:      ${{ needs.meta.outputs.app_key }}
       version:      ${{ needs.meta.outputs.version }}
