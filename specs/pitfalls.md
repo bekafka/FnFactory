@@ -196,3 +196,22 @@ Release tag 必须带应用名前缀：`<App>-v<version>`（例：`<App>-v1.4.0`
 6. **内层再套一层 gzip 基本白做**：FPK 96.4 MB ≈ 内层 93 MB + 外壳，说明外层没压出东西。
    推论（未验证）：内层换成不压缩的 `server.tar` 应得同样大小、但省掉一次几百 MB 的 gzip；
    下次先测再决定。
+
+## 19. App Center 状态机与运行时契约
+
+1. **`start` 失败一次，应用永久卡 `starting`**，之后 `stop`/`uninstall` 一律 `Something wrong with appcenter: code 10500`
+   （无文档、不自愈）。改 `appcenter` 库 `app.status` 会被 daemon 覆写。唯一解锁：`systemctl restart trim_main.service`
+   （App Center 后端，无反向依赖，约 5 秒，不影响已运行应用）。
+2. **`install_callback` 里的 `start` 不计入状态机**：服务真起来了（`health 200`），界面仍 `starting`；
+   必须再 `appcenter-cli start <App>`（返回 `is already started`）才翻 `running`。
+3. **`cmd/main` 的 PATH 里没有 node**：fnOS 的 node 是应用，在 `/var/apps/nodejs_v*/target/bin/node`；
+   `#!/usr/bin/env node` 直接 `No such file or directory`。用绝对路径 shebang 或显式加 PATH。
+4. **`TRIM_PKGVAR` 会污染手动测试**：在别的应用 shell 里跑 `cmd/main`，日志写去别人的 `@appdata` 目录。
+   手动验证必须显式覆盖 `TRIM_PKGVAR`/`TRIM_APPDEST`。
+5. **目录布局**：`/var/apps/<App>/` 是入口（`cmd`/`manifest`/`config`/`wizard`），`target` 软链到
+   `/vol1/@appcenter/<App>`（升级整体替换），`@appconf` 是配置，`@appmeta` 常为空，`$TRIM_PKGVAR` → `/vol1/@appdata/<App>`。
+6. **卸载不删自制数据目录**：`/vol1/1000/...` 下自己建的目录会完整保留，既不清理也不重建；
+   想卸干净得自己写删除 + 护栏。
+7. **打包与安装期的「不用折腾」清单**：`--nosign` 够用（只提示 `Accepting package signature risk`）；
+   `platform` 写 `arm`；`desktop_uidir` 无 `ui/` 也能跑；`config/privilege` 的 `run-as: root` 合法；
+   `manual-install` 须为 `enable`；`appcenter-cli` 输出带 `\r`，脚本里 `tr '\r' '\n'`。
