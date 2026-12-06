@@ -315,11 +315,6 @@ if [ -f "$DIR/manifest" ]; then
     if [ -n "$src" ] && [ "$src" != "$url_owner" ]; then
       fail "source_author（$src）与项目页 owner（$url_owner）不一致"
     fi
-    if grep -E '^desc[[:space:]]*=' "$DIR/manifest" | head -1 | grep -qF "$src_url"; then
-      pass "desc 里带源作者链接（应用中心可见）"
-    else
-      fail "desc 里没有源作者链接 $src_url（用户在应用中心看不到源作者）"
-    fi
   else
     fail "source_author_url 必须是上游项目主页 https://github.com/<owner>/<repo>，实际 ${src_url:-缺失}"
   fi

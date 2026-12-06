@@ -47,7 +47,7 @@ source_author_url = https://github.com/agalwood/Motrix
 
 | # | 位置 | 写什么 | 谁校验 |
 |---|---|---|---|
-| 1 | `apps/<App>/package/manifest` | 六字段；`desc` 末尾带源作者链接 | `lint-package.sh` |
+| 1 | `apps/<App>/package/manifest` | 六字段 | `lint-package.sh` |
 | 2 | 应用仓 `fnpack.json` 应用节点 | 六字段 | `verify.py` |
 | 3 | 应用仓 `README.md` 应用列表 | 「原作者」列：`[owner/repo](上游项目主页)` | `verify.py` |
 | 4 | `assets/<App>/README.md` | 「作者与来源」小节（应用页会渲染它） | 人工抽查 |
@@ -72,8 +72,9 @@ source_author_url = https://github.com/agalwood/Motrix
 
 - 六字段齐全，`maintainer` / `distributor` 与本仓固定值一致（可由 `FACTORY_*` 覆盖）；
 - `source_author` 非空且不是占位符（`your-name`、`@...@`、`TODO`）；
-- `source_author_url` 是项目主页形态，不含 `/releases`、`latest/download`；
-- `desc` 里出现 `source_author_url`。
+- `source_author_url` 是项目主页形态，不含 `/releases`、`latest/download`。
+
+`desc` **不再要求**带源作者链接：应用中心展示的是索引 `desc`，包内 `desc` 写用户看得懂的介绍即可。
 
 `verify.py`：
 
