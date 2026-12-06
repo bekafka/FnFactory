@@ -215,3 +215,17 @@ Release tag 必须带应用名前缀：`<App>-v<version>`（例：`<App>-v1.4.0`
 7. **打包与安装期的「不用折腾」清单**：`--nosign` 够用（只提示 `Accepting package signature risk`）；
    `platform` 写 `arm`；`desktop_uidir` 无 `ui/` 也能跑；`config/privilege` 的 `run-as: root` 合法；
    `manual-install` 须为 `enable`；`appcenter-cli` 输出带 `\r`，脚本里 `tr '\r' '\n'`。
+
+## 20. 桌面入口的 `port` 会把打开 URL 钉死
+
+`app/ui/config` 的入口里写 `"port": "28996"`，平台打开时拼出来的是**绝对地址**
+`http://<NAS IP>:28996/app/<App>/`。这个值在包里写死，向导/设置页把实际端口改成别的值时它不跟着变
+（实际端口写在 `config.env`），于是点开就是连接被拒。2026-12-06 FnComponent 1.0.6 装的时候
+28996 还被上一个应用占着、`install_callback` 顺延到 28997，打开失败就是这么来的。
+
+- 微应用正解：**入口里不写 `port`**，只留 `gatewaySocket` + `gatewayPrefix` + `url`（`/app/<App>/`）。
+  平台走网关 socket，端口怎么改都不影响打开。本机 6 个能用的微应用（ipatool、videocut、logmanager、
+  fndepot、m.text.editor、deepseek.harness）无一写 `port`，`fnmedia-ext` 写的是 `"port": ""`。
+- 直连端口的应用才写 `port`，那种情况下改端口要重打包（`ui/config` 在 `target` 里，安装时整体替换）。
+- `tools/lint-package.sh` 已按这条放宽：入口有非空 `port`，**或者**有 `gatewaySocket` + `gatewayPrefix`
+  且 `url` 以 `/app/` 开头，二者其一即可。

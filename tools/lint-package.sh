@@ -174,11 +174,24 @@ import json, sys
 data = json.load(open(sys.argv[1]))
 urls = data.get(".url") or {}
 assert urls, "缺少 .url"
-assert any(entry.get("port") for entry in urls.values()), "没有带 port 的桌面入口"
+
+# 入口能被打开有两种合法形态：
+#   1) 写死 port：平台拼出 http://<nas>:<port><url>，端口改了打开就会连不上；
+#   2) 走网关照：gatewaySocket + gatewayPrefix + url 以 /app/ 开头，端口随意改都不影响打开。
+# 微应用（micro_app）应该用第 2 种，否则设置页/向导里改端口后打开页仍是旧端口。
+def reachable(entry):
+    if str(entry.get("port") or "").strip():
+        return True
+    sock = str(entry.get("gatewaySocket") or "").strip()
+    prefix = str(entry.get("gatewayPrefix") or "").strip()
+    url = str(entry.get("url") or "").strip()
+    return bool(sock and prefix and url.startswith("/app/"))
+
+assert any(reachable(e) for e in urls.values()), "没有可打开的桌面入口（需要 port，或 gatewaySocket+gatewayPrefix+/app/ 前缀的 url）"
 for name, entry in urls.items():
     assert entry.get("icon"), f"{name} 缺少 icon"
 PY
-  then pass "app/ui/config 有桌面入口与 port/icon"; else fail "app/ui/config 结构不符合预期"; fi
+  then pass "app/ui/config 有桌面入口与 icon（port 或网关入口）"; else fail "app/ui/config 结构不符合预期"; fi
 fi
 
 if [ -f "$DIR/wizard/install" ]; then
