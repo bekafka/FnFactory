@@ -128,11 +128,11 @@ When `FNPACK_BIN` points to verified fnpack 1.2.3, the integration suite must bu
 
 本机 skill 名与目录为 **`fnos-fpk-builder`**（2026-09-25 由上游名 `fn-fpk-builder-skill` 改名，详见 `LOCAL-PATCHES.md` 第九节）；上游仓库名仍是 `kci-lnk/fn-fpk-builder-skill`，跟版命令不变。
 
-**这个 skill 自带 fnpack，不需要联网装工具**：`bin/fnpack-linux-arm64`（1.2.4，官方未发布该架构工件）+ `bin/fnpack-linux-amd64`（官方 1.2.3），清单与 sha256 见 `bin/ledger.json`。工具链按哈希信任、**版本号只告警不拦截**（上游硬性要求 1.2.3，会误杀本机可用的 1.2.4），因此下面的命令直接可跑，不必加 `--allow-unverified-fnpack`、也不必设 `FNPACK_BIN`：
+**这个 skill 自带 fnpack，不需要联网装工具**：`bin/fnpack-linux-arm64` 与 `bin/fnpack-linux-amd64` 均为官方 1.3.3 下载（ARM 上游资产名是 linux-arm，本地文件名沿用 arm64），清单与 sha256 见 `bin/ledger.json`。工具链按哈希信任、**版本号只告警不拦截**，因此下面的命令直接可跑，不必加 `--allow-unverified-fnpack`、也不必设 `FNPACK_BIN`：
 
 ```bash
 export SKILL_DIR=/vol1/@appshare/deepseek.harness/dsh-data/skills/fnos-fpk-builder
-python3 "$SKILL_DIR/scripts/fpk.py" toolchain --json    # verified_by=bundled, version=1.2.4 + 一条版本告警
+python3 "$SKILL_DIR/scripts/fpk.py" toolchain --json    # verified_by=official-download, version=1.3.3
 python3 "$SKILL_DIR/scripts/fpk.py" doctor --project <包根目录> --target-arch arm64 --json
 python3 "$SKILL_DIR/scripts/fpk.py" build --project <包根目录> --out <dist> --arch arm64 --json
 python3 "$SKILL_DIR/scripts/fpk.py" inspect <dist>/*.fpk --json

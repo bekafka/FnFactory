@@ -110,8 +110,11 @@ jobs:
           cd fndepot
           if ! jq -e --arg a "$APP" '.apps[$a]' fnpack.json > /dev/null; then
             echo "::error::fnpack.json 里没有应用键 '$APP'"
-            echo "首次收录请先在 FnDepot 仓库执行："
-            echo "    python3 tools/add-app.py <应用仓库链接> -c <分类> --write"
+            echo "首次收录请先在 FnDepot 仓库执行（参数说明见 FnDepot docs/02-收录一个应用.md）："
+            echo "    python3 tools/add-app.py --key \"$APP\" --display-name \"<显示名>\" --desc \"<一句话>\" \\"
+            echo "      --categories <分类> --platform x86 arm --repo bekafka/FnDepot \\"
+            echo "      --source-author <owner> --source-author-url https://github.com/<owner>/<repo> \\"
+            echo "      --run-as package --icon assets/<App>/ICON.PNG --readme --write"
             echo "然后再重跑本流水线。"
             echo "（直接写入会造出缺必填字段的空壳，客户端会静默跳过该应用）"
             exit 1

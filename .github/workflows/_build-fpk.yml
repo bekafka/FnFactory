@@ -425,7 +425,9 @@ jobs:
             APP_KEY="$APP_KEY" VERSION="$VERSION" PLATFORM="$platform" CHANGELOG="$CHANGELOG" \
               python3 .factory/tools/render-manifest.py "build_workspace/$APP_KEY/manifest"
 
-            if ! ( cd build_workspace && ../fnpack build "$APP_KEY" 2>&1 | tee "/tmp/fnpack-${platform}-${arch}.log" ); then
+            # fnpack 1.3.3 默认要求开发者证书签名；未配置签名证书时用 --nosign
+            # 保持原来的未签名包行为（与 FnDepot 本地出包一致）。
+            if ! ( cd build_workspace && ../fnpack build "$APP_KEY" --nosign 2>&1 | tee "/tmp/fnpack-${platform}-${arch}.log" ); then
               echo "::error::fnpack 退出码非 0（$platform/$arch）"
               exit 1
             fi
@@ -528,7 +530,7 @@ jobs:
     if: ${{ inputs.publish }}
     permissions:
       contents: write
-    uses: bekafka/FnFactory/.github/workflows/_publish-index.yml@v8
+    uses: bekafka/FnFactory/.github/workflows/_publish-index.yml@v9
     with:
       app_key:      ${{ inputs.app_key }}
       version:      ${{ inputs.version }}

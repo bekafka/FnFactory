@@ -215,10 +215,10 @@ else
 fi
 
 if [ "$(uname -m)" = "x86_64" ] && [ -x "$ROOT/tools/fnpack-linux-amd64" ]; then
-  ( cd "$TMP/render" && "$ROOT/tools/fnpack-linux-amd64" build Fixture >/tmp/fnfaudit-fnpack.log 2>&1 )
+  ( cd "$TMP/render" && "$ROOT/tools/fnpack-linux-amd64" build Fixture --nosign >/tmp/fnfaudit-fnpack.log 2>&1 )
   rc=$?
   if [ "$rc" -eq 0 ] && grep -q 'Packing successfully' /tmp/fnfaudit-fnpack.log && [ -f "$TMP/render/Fixture.fpk" ]; then
-    ok "fnpack 1.2.3 真实出包（多行 changelog 归一后）"
+    ok "fnpack 1.3.3 真实出包（多行 changelog 归一后）"
   else
     bad "fnpack 出包失败（rc=$rc）"
   fi

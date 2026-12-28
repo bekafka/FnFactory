@@ -23,28 +23,29 @@ from pathlib import Path
 from .report import OperationError, Report, UsageError
 
 
-FNPACK_VERSION = "1.2.3"
+FNPACK_VERSION = "1.3.3"
 BASE_URL = "https://static2.fnnas.com/fnpack"
 DOWNLOADS = {
     "windows-amd64": {
-        "filename": "fnpack-1.2.3-windows-amd64",
-        "sha256": "d7af4bd716b009c58f5bcd931615f39db121e7d4b75dc759e575c4fb2879b6ee",
+        "filename": "fnpack-1.3.3-windows-amd64",
+        "sha256": "4f00ce8d2b503229bd109a25ff0247254a45b1b9b436f063c2f26d73ad8a8a02",
     },
     "linux-amd64": {
-        "filename": "fnpack-1.2.3-linux-amd64",
-        "sha256": "54b97fa7b70968c4d05c79840f5daeff508957d0bb2062fdb0376d00d9615c93",
+        "filename": "fnpack-1.3.3-linux-amd64",
+        "sha256": "1464d6aa9b995ebecb263c5ec60f0f4a7cbf45e0ce887836755fd65abd647d1e",
     },
     "linux-arm64": {
-        "filename": "fnpack-1.2.3-linux-arm64",
-        "sha256": None,
+        # Local: 1.3.3 起官方 ARM 资产名是 linux-arm，不再是 linux-arm64
+        "filename": "fnpack-1.3.3-linux-arm",
+        "sha256": "213c05a3df07ff881110d9f227926cd2d19601fc4f621815e673bd9ec0ff9373",
     },
     "darwin-amd64": {
-        "filename": "fnpack-1.2.3-darwin-amd64",
-        "sha256": "30a9f50a35e8d8d425b687881761478c3c778e9c0da3a1b59f298b666dd7a268",
+        "filename": "fnpack-1.3.3-darwin-amd64",
+        "sha256": "f7e0e9875952eacaf1274a21dc7fd8ebfde7f7fc5c4c50933380af62db801b70",
     },
     "darwin-arm64": {
-        "filename": "fnpack-1.2.3-darwin-arm64",
-        "sha256": "d40cb00896cb2a5d211357d255750ed0cbe7f2d141df671c2b717afb4e74bf77",
+        "filename": "fnpack-1.3.3-darwin-arm64",
+        "sha256": "2f933c55ec1bdd1f18aa175ce916cb571ae021f18a6d137edfdd7e8333877648",
     },
 }
 VERSION_RE = re.compile(r"\b(\d+\.\d+\.\d+)\b")
@@ -180,7 +181,7 @@ def inspect_fnpack(path: str | Path) -> FnpackInfo:
         verified_by = None
         declared = None
     # The reported version wins; a hash-verified build that prints nothing falls
-    # back to its ledger entry (1.2.3 exposes no version command at all).
+    # back to its ledger entry if the binary reports no version.
     version = _run_version(binary) or declared
     return FnpackInfo(
         path=binary,
@@ -221,7 +222,7 @@ def resolve_fnpack(
         )
     info = inspect_fnpack(existing)
     # Local: upstream rejected any binary whose reported version was not exactly
-    # 1.2.3, which made an official newer arm64 build unusable. Trust now comes
+    # 1.2.3, which made an official newer build unusable. Trust now comes
     # from the digest (official download ledger or bundled ledger), and the
     # version is reported as a warning instead of being enforced.
     if not info.verified and not allow_unverified:

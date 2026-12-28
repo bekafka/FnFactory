@@ -2,8 +2,16 @@
 
 ## Unreleased
 
+### Changed
+
+- 随包 fnpack 从 1.2.3（arm64 为厂商 1.2.4）升到官方 **1.3.3**（amd64 与 ARM 均为官方下载，ARM 资产名 `linux-arm`）；1.3.3 默认要求开发者证书签名，`_build-fpk.yml`、`builder.py`、`tests/run.sh` 统一改传 `--nosign`（可用 `FNPACK_SIGN_KEY`/`FNPACK_SIGN_CERT` 启用签名），`tools/SHA256SUMS`、`bin/ledger.json`、`references/provenance.json`、两处 CI 模板哈希同步更新。
+- 新增 `@v9` 钉点；`_build-fpk.yml` 内部引用 `_publish-index.yml@v9`。
+
 ### Fixed
 
+- `tests/check_docs_links.py`：除 Markdown 相对链接外，还检查行内代码里点名的仓内路径（`docs/…`、`tools/…` 等）；顺带修正 `docs/07` 里指向不存在的 `specs/official-contract.md` 的引用与过期的 `make check` 数字。
+- `_publish-index.yml`：首次收录的报错提示改用现行 `add-app.py --key …` 参数写法（旧文案里的 `<应用仓库链接> -c <分类>` 已不存在）。
+- 文档示例 `jaq` 统一为 `jq`（`docs/05-常用命令.md`）。
 - `tools/fpk-builder/tests/test_bundled_toolchain.py`：两个断言只在 aarch64 成立（amd64 的 bundled 就是官方 1.2.3 下载，`verified_by` 是 `official-download`），改为从实际 sha256 推导期望值，见 `tools/fpk-builder/LOCAL-PATCHES.md` §2。
 - `tests/run.sh`：`fpk-builder` 并入后 `find` 会扫到更多文件，章节编号重排并插入「文档链接」段。
 - manifest 注入：多行 changelog 规范化为单行，新增 `tools/render-manifest.py` 做行格式与占位符校验。

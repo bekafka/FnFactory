@@ -125,7 +125,15 @@ def _build_one(options: BuildOptions, architecture: str, parent: Path) -> Report
         return report
 
     before = {path.resolve() for path in stage.glob("*.fpk")}
-    command = [str(options.fnpack.path), "build", "--directory", str(stage)]
+    # fnpack 1.3.3 起默认要求开发者证书签名；没有证书时用 --nosign 退回旧行为
+    # （未签名包）。配置了 FNPACK_SIGN_KEY + FNPACK_SIGN_CERT（文件路径）则签名。
+    sign_key = os.environ.get("FNPACK_SIGN_KEY")
+    sign_cert = os.environ.get("FNPACK_SIGN_CERT")
+    if sign_key and sign_cert:
+        sign_args = ["--key", sign_key, "--cert", sign_cert]
+    else:
+        sign_args = ["--nosign"]
+    command = [str(options.fnpack.path), "build", "--directory", str(stage), *sign_args]
     process = subprocess.run(
         command,
         cwd=stage,

@@ -115,11 +115,12 @@ CLI、系统内部调用、补全触发卸载时都不会带 `wizard_*`。
 
 1.2.4 要求 `x.y.z[-r]` 且 `r` 是**整数**，任何 `beta.N`/`rc.N` 后缀都被拒。
 1.2.3 时代官方只发过 amd64 工件（`fnnas-apps/fnpack` 与 static2 都无 arm64）；1.3.x 起才补上 Linux ARM，且资产名是 `linux-arm` 不是 `linux-arm64`。
+1.3.3 起 `fnpack build` 默认要求开发者证书签名，没配证书必须显式加 `--nosign`（产物是未签名包）。
 
 **打包厂的做法**（`_build-fpk.yml` 已固化）：
 
-- 两个架构**统一用 amd64 1.2.3**（fnpack 只做打包不执行包内文件，宿主架构无所谓）；
-- arm64 runner 执行不了 amd64 ELF → `apt-get install qemu-user-static` 经 binfmt 静态执行。
+- 两个架构**统一在 x86 的 package job 用 amd64 fnpack 打包**（fnpack 只做打包不执行包内文件，宿主架构无所谓）；
+- 当前随包二进制是 1.3.3，打包调用带 `--nosign`（签名证书接入是后续单独决定的事）。
 
 **给新应用的推论**：版本号想保留上游的 `-beta.N`/`-rc.N` 后缀，就必须走本工厂的 CI；
 在飞牛设备上直接用它的 `/usr/local/bin/fnpack`（1.2.4）打这种版本会失败。
