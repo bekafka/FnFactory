@@ -206,19 +206,10 @@ jobs:
           import json, re, sys
           from pathlib import Path
 
-          app, version = sys.argv[1], sys.argv[2]
+          sys.path.insert(0, "tools")
+          from semver import version_key  # 唯一实现见 FnDepot/tools/semver.py
 
-          def version_key(value):
-              # 拆 base 与后缀：-N（纯数字）是打包修订号，应排在同 base 稳定版之后；
-              # 非数字后缀是真 prerelease，排在同 base 稳定版之前（内部按 . 分段数字比较）
-              base, sep, suf = value.partition("-")
-              bkey = [(0, int(p)) if p.isdigit() else (1, p) for p in base.split(".")]
-              if not sep:
-                  return (bkey, 2, ())
-              if suf.isdigit():
-                  return (bkey, 2, (int(suf),))
-              skey = [(0, int(p)) if p.isdigit() else (1, p) for p in suf.split(".")]
-              return (bkey, 1, skey)
+          app, version = sys.argv[1], sys.argv[2]
 
           idx = json.load(open("fnpack.json", encoding="utf-8"))
           node = idx["apps"][app]
